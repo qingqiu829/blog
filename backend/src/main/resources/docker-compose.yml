@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: blog-mysql
+    restart: always
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: blog
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7
+    container_name: blog-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+
+  rocketmq-namesrv:
+    image: apache/rocketmq:5.2.0
+    container_name: blog-namesrv
+    restart: always
+    ports:
+      - "9876:9876"
+    command: sh mqnamesrv
+
+  rocketmq-broker:
+    image: apache/rocketmq:5.2.0
+    container_name: blog-broker
+    restart: always
+    ports:
+      - "10911:10911"
+      - "10909:10909"
+      - "10912:10912"
+    depends_on:
+      - rocketmq-namesrv
+    environment:
+      - JAVA_OPT_EXT=-Xms512m -Xmx512m -XX:-UseContainerSupport
+    volumes:
+      - ./broker.conf:/opt/rocketmq/broker.conf
+    command: sh mqbroker -c /opt/rocketmq/broker.conf
+
+volumes:
+  mysql-data:
